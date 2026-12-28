@@ -7,8 +7,8 @@
   API does not change.
 - `typeplot/compiler` and `typeplot/vite` now need `typescript` 7.1.2, which TypePlot installs
   as a dependency. The new TypeShade compiler starts a native binary from that package and
-  cannot be bundled with it. Node 20 or newer and a platform with a TypeScript 7 binary are
-  required to compile plots. Browser entries are unaffected.
+  cannot be bundled with it. Compiling plots needs a platform that TypeScript 7 ships a binary
+  for. Browser entries are unaffected.
 - Write shader entry inputs and outputs as `builtin<…>` and `location<…>` types in place of the
   decorators that TypeShade now deprecates. The emitted shaders are unchanged.
 
