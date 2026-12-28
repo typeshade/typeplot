@@ -1,6 +1,6 @@
 # TypePlot browser runtime
 
-Built from [typeshade/typeplot](https://github.com/typeshade/typeplot/tree/f9773ddcc27e3356abdcc08fd269ea22866d4e51) at runtime source commit `f9773ddcc27e3356abdcc08fd269ea22866d4e51`.
+Built from [typeshade/typeplot](https://github.com/typeshade/typeplot/tree/8e2e26c14ade7102a9f1f1a01d9c9c3c460e726b) at runtime source commit `8e2e26c14ade7102a9f1f1a01d9c9c3c460e726b`.
 
 Run the library build and examples generation, then `npm run sync:typeplot` in website/.
 JavaScript is generated and ignored by Git. Declarations, source provenance, Apache-2.0 LICENSE,
