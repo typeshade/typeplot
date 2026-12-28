@@ -28,6 +28,6 @@ Website work follows website/PRODUCT.md and website/DESIGN.md (the TypeNN site c
 
 Prefer direct procedural SDF/field evaluation over host-created path meshes. Dashes repeat
 in curve parameter coordinates; do not add screen arc-length accumulation passes. Keep
-input data resident across camera changes. Let TypeShade Runtime own rendering and Device
-own compute resources; use fuse for real compatible kernel chains and inspect its report,
+input data resident across camera changes. Let one TypeShade Device own rendering and compute
+resources; use fuse for real compatible kernel chains and inspect its report,
 not as a wrapper for draws or a claim that every pass is fused. Axes default to 1 CSS px.

@@ -1,28 +1,28 @@
 # TypeShade-backed rendering architecture
 
-The implementation baseline is TypeShade `e19d4c74ce622a94c0097ef76bf0c0dcc78ab07e`,
+The implementation baseline is TypeShade `27e58fa47993a39108fc5a20b87c2bb401af7a2e`,
 the revision in package.json. Capability claims below come from that revision's public
 runtime, device, resource and fuse sources, not from design-direction documents.
 
 ## Responsibilities
 
-| Existing TypeShade capability                                                                   | TypePlot responsibility                                                                             |
-| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Named shader functions/classes, typed IR, WGSL/GLSL emission and reflected layouts              | Mathematical plot semantics, supported callback contracts and build-time artifacts.                 |
-| Runtime.load, Program.render and normalized pipeline caching                                    | Select named stages and bind scene snapshots; retain resolved handles for their use.                |
-| Runtime.frame, render/compute passes, attachments, viewport/scissor, depth/stencil and blending | Describe the passes a plot needs and the intended composition. Respect tier refusals.               |
-| Runtime.texture, texture readback, Buffer bindings                                              | Own plot-created textures and semantic caches; explicitly retire them before closing their runtime. |
-| array and Device.array/release (Buffer), pooling, wait/dispose and device-loss information      | Give resident observations one owner and keep them resident across camera/style changes.            |
-| Device.fuse, scratch storage, reports and time-budgeted kernel chunks                           | Supply real compatible kernel chains when data work needs them, and inspect reports.                |
-| CPU evaluation and emulated f64 kernels                                                         | Verify mathematical operations and choose precision deliberately at data/projection boundaries.     |
+| Existing TypeShade capability                                                                  | TypePlot responsibility                                                                            |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Named shader functions/classes, typed IR, WGSL/GLSL emission and reflected layouts             | Mathematical plot semantics, supported callback contracts and build-time artifacts.                |
+| Device.load, Program.render and normalized pipeline caching                                    | Select named stages and bind scene snapshots; retain resolved handles for their use.               |
+| Device.frame, render/compute passes, attachments, viewport/scissor, depth/stencil and blending | Describe the passes a plot needs and the intended composition. Respect tier refusals.              |
+| Device.texture, texture readback, Buffer bindings                                              | Own plot-created textures and semantic caches; explicitly retire them before disposing the Device. |
+| array and Device.array/release (Buffer), pooling, wait/dispose and device-loss information     | Give resident observations one owner and keep them resident across camera/style changes.           |
+| Device.fuse, scratch storage, reports and time-budgeted kernel chunks                          | Supply real compatible kernel chains when data work needs them, and inspect reports.               |
+| CPU evaluation and emulated f64 kernels                                                        | Verify mathematical operations and choose precision deliberately at data/projection boundaries.    |
 
 Public source references at the pinned revision:
-[runtime](https://github.com/typeshade/typeshade/blob/e19d4c74ce622a94c0097ef76bf0c0dcc78ab07e/src/runtime/runtime.ts),
-[render state and pipelines](https://github.com/typeshade/typeshade/blob/e19d4c74ce622a94c0097ef76bf0c0dcc78ab07e/src/runtime/program.ts),
-[device](https://github.com/typeshade/typeshade/blob/e19d4c74ce622a94c0097ef76bf0c0dcc78ab07e/src/runtime/device.ts),
-[resources and Buffer](https://github.com/typeshade/typeshade/blob/e19d4c74ce622a94c0097ef76bf0c0dcc78ab07e/src/runtime/resource.ts),
-[Buffer of scalars](https://github.com/typeshade/typeshade/blob/e19d4c74ce622a94c0097ef76bf0c0dcc78ab07e/src/core/resident.ts),
-[fuse](https://github.com/typeshade/typeshade/blob/e19d4c74ce622a94c0097ef76bf0c0dcc78ab07e/src/fuse.ts).
+[device](https://github.com/typeshade/typeshade/blob/27e58fa47993a39108fc5a20b87c2bb401af7a2e/src/runtime/device.ts),
+[frames and passes](https://github.com/typeshade/typeshade/blob/27e58fa47993a39108fc5a20b87c2bb401af7a2e/src/runtime/runtime.ts),
+[render state and pipelines](https://github.com/typeshade/typeshade/blob/27e58fa47993a39108fc5a20b87c2bb401af7a2e/src/runtime/program.ts),
+[resources and Buffer](https://github.com/typeshade/typeshade/blob/27e58fa47993a39108fc5a20b87c2bb401af7a2e/src/runtime/resource.ts),
+[Buffer of scalars](https://github.com/typeshade/typeshade/blob/27e58fa47993a39108fc5a20b87c2bb401af7a2e/src/core/resident.ts),
+[fuse](https://github.com/typeshade/typeshade/blob/27e58fa47993a39108fc5a20b87c2bb401af7a2e/src/fuse.ts).
 
 The compiler remains a Node/build-time dependency. A browser consumes compiled programs.
 TypeShade already owns backend command execution and pipeline caching; TypePlot should not
@@ -44,7 +44,7 @@ Figure / Axes / Plot public API          Timeline and interaction
                             |
                      render session
                             |
-              TypeShade Runtime + owned Device
+              one TypeShade Device per plot or figure
 ```
 
 The public facade exports APIs and overloads. Procedural plot implementation, figure/data
@@ -57,16 +57,15 @@ Host scheduling coalesces invalidations and keeps one display render in flight. 
 replace the TypeShade kernel queue or the animation clock. A seek still waits for its render,
 and an idle plot creates no continuing animation loop.
 
-A render session borrows its Runtime's device for resident computation on WebGPU, tracks
-asynchronous preparation/readback, and retires plot resources before disposing Device and
-Runtime. The current TypeShade API rejects createDevice({ runtime }) on WebGL2; that tier
-uses `array(xs)` Buffers bound by its render runtime, without process-global configure calls.
+Each procedural plot and each figure opens one `Device` with `createDevice()`, on WebGPU or
+on the WebGL2 context of its canvas. The render session holds resident observations on it,
+tracks asynchronous preparation/readback, and retires plot resources before disposing it.
 Plot-created texture handles need explicit destruction, especially with borrowed contexts.
 
 ## Computation and rendering
 
 Current SDF curve/axis/label preparation consists of render passes. It belongs to
-Runtime.frame(), including passes that prepare lookup textures. A draw cannot be recorded
+Device.frame(), including passes that prepare lookup textures. A draw cannot be recorded
 inside fuse(). Merely wrapping rendering in a fuse scope would not fuse it.
 
 Future data operations can use Device.fuse() for actual named kernel calls. Compilation must
@@ -80,9 +79,9 @@ current f32 camera uniforms and observation packing double precision.
 
 ## Observed capability checks
 
-A separate build-time TypeShade probe at the pinned revision was run on Chromium's
+A separate build-time TypeShade probe at the earlier pin `e19d4c74` was run on Chromium's
 SwiftShader WebGPU implementation during this migration. It used named shader sources,
-`typeshade({ fuse: true })`, a Runtime and a Device borrowing that Runtime:
+`typeshade({ fuse: true })`, a Runtime and a Device borrowing that Runtime (both forms of that pin):
 
 | Operation                                                                             | Observed result                                                                                                      |
 | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -113,7 +112,7 @@ Adding an internal module therefore does not require another hand-maintained dec
 ## Compatibility and subsequent work
 
 The scene layer in `scene.ts` owns parent/local matrices, visibility and inherited opacity;
-it owns no Runtime, buffers, pipelines or geometry. `root` contains the axes and content branches.
+it owns no Device, buffers, pipelines or geometry. `root` contains the axes and content branches.
 The renderer snapshots both before binding TypeShade uniforms. Curve/height-field projection
 and picking use the content transform, while the ground field, axes and labels use the axes
 transform. A content-only matrix change does not invalidate the spatial-label cache.
@@ -133,7 +132,7 @@ semantics, asynchronous startup and complete-frame readiness.
 
 `PlotScene.add` prepares a callback instance, while `SceneField` owns its parameters, resident
 inputs and optional GPU curve caches. The host supplies one camera snapshot to all fields.
-`SceneComposer` borrows the existing Runtime/RenderSession and the primary Program; matching
+`SceneComposer` borrows the existing Device/RenderSession and the primary Program; matching
 callback programs share TypeShade's pipeline cache. Additional shader bindings contain no
 separate glyph atlas or input controller. Composition loads when an additional object is prepared or an extended coordinate frame is required.
 
@@ -154,9 +153,9 @@ attachments and caches; it does not overwrite displayed picking state.
 Picking first queries visible atlas pixels and then the chosen mathematical callback. Frame
 snapshots retain the field/node and transform, and revision checks discard invalidated queries.
 Object removal closes its preparation/readback scope and waits for display work before releasing
-handles. Scene retirement drains all object work before disposing the borrowed Device and Runtime.
+handles. Scene retirement drains all object work before disposing the Device.
 The eight-megapixel display atlas, sixteen-megapixel export atlas, device dimensions and sixteen
-object slots bound allocation. No additional canvas, Runtime, camera or GPU command encoder is
+object slots bound allocation. No additional canvas, Device, camera or GPU command encoder is
 created per node.
 
 ## Relative coordinates and preparation

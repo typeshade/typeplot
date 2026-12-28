@@ -7,7 +7,7 @@ field does not make a global closest-point search constant-time.
 
 ## Rendering architecture
 
-Newly compiled parametric programs declare `acceleration: "tiles-v1"`. TypeShade Runtime
+Newly compiled parametric programs declare `acceleration: "tiles-v1"`. A TypeShade Device
 records four named render passes when the view changes:
 
 1. `buildSpatialLabels` prepares a one-dimensional projected-axis layout. It stores exact
@@ -31,7 +31,7 @@ images. Search and label caches have separate invalidation keys, are reused on u
 redraws and are destroyed with the plot. A hidden curve skips candidate construction and
 updates only its probe record. No persistent buffer grows with interaction history.
 
-These are rendering passes, owned by Runtime. There is no compute kernel chain here to
+These are rendering passes, owned by the Device. There is no compute kernel chain here to
 wrap in `fuse`. Data plots continue to retain their input through Device. Dashes continue
 to use callback parameters, without a path-length prefix sum. `quality.samples`,
 `quality.refinements` and display density are not lowered during interaction.
@@ -42,7 +42,7 @@ WebGPU supports the cache targets directly. WebGL2 uses them with
 Old compiled programs use their original entry point and bindings. Recompile to gain the
 new cache. WebGL2 display submissions also wait on a nonblocking GPU fence, allowing the
 existing redraw loop to coalesce input instead of queuing outdated frames indefinitely.
-WebGPU Runtime submissions already wait for GPU completion. Destroying a plot releases
+WebGPU Device submissions already wait for GPU completion. Destroying a plot releases
 pending fence waiters.
 
 ## What Manim and matplotlib do
