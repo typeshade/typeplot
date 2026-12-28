@@ -24,8 +24,12 @@ const sourcePlugin = {
     }));
   },
 };
+// The compiler runs on TypeScript 7, which starts a native binary from its own
+// package. It stays an installed dependency; everything else is bundled.
+const typescript = ["typescript", "typescript/*"];
 await mkdir(".build", { recursive: true });
 await build({
+  external: typescript,
   entryPoints: ["scripts/compile-data.mjs"],
   outfile: ".build/compile-data.mjs",
   bundle: true,
@@ -44,6 +48,7 @@ await build({
   format: "esm",
   target: "node22",
   packages: "bundle",
+  external: typescript,
   plugins: [sourcePlugin],
   minify: true,
   legalComments: "linked",

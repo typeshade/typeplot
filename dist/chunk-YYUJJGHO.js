@@ -1,0 +1,1 @@
+import{a as t,d as i,e as f}from"./chunk-EDRVOIUU.js";function m(n,{log:p,entry:r},d){let{events:o,dropped:s}=t(new Uint32Array(d),p);if(n!==void 0)for(let e of o)n(e);else{for(let e of o)i(e,"GPU");f(r,s)}return{entry:r,lines:o.length,dropped:s}}export{m as consoleRow};

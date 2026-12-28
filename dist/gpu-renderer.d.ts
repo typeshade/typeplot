@@ -1,9 +1,9 @@
 import type { FigureSnapshot as Scene } from "./render/snapshot.js";
 export type Backend = "webgpu" | "webgl2";
-/** One runtime and glyph texture per figure; all visible geometry and text comes from TypeShade. */
+/** One device and glyph texture per figure; all visible geometry and text comes from TypeShade. */
 export declare class GpuRenderer {
     private readonly canvas;
-    private readonly runtime;
+    private readonly device;
     private target;
     private readonly format;
     private axes;

@@ -1,1 +1,1 @@
-import{a}from"./chunk-U4E7NITI.js";import"./chunk-UQPTWQHA.js";export{a as preloadFonts};
+import{a}from"./chunk-ZPTBOW42.js";import"./chunk-AZFSMYMS.js";export{a as preloadFonts};

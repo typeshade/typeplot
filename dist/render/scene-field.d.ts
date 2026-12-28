@@ -1,10 +1,10 @@
 import { type OriginPacket } from "./origin.js";
-import type { Frame, Runtime, Texture } from "typeshade/runtime";
+import type { Frame, Device, Texture } from "typeshade/runtime";
 import type { PlotProgram, PlotQuality, SurfaceDomain, SurfaceOptions } from "../types.js";
 import type { PlotScene, SceneNode, SceneObjectHandle, SceneObjectOptions, SceneObjectStyle } from "../scene.js";
 import { RenderSession } from "./session.js";
 export type UniformValues = Readonly<Record<string, unknown>>;
-export type LoadedProgram = ReturnType<Runtime["load"]>;
+export type LoadedProgram = ReturnType<Device["load"]>;
 export interface CurveCache {
     intervals: Texture;
     seeds?: Texture;
@@ -28,7 +28,7 @@ export interface ScenePacket {
     readonly external: boolean;
     readonly origin?: OriginPacket;
 }
-/** Per-callback resources. The shared TypeShade Runtime owns pipelines and submissions. */
+/** Per-callback resources. The shared TypeShade Device owns pipelines and submissions. */
 export declare class SceneField implements SceneObjectHandle {
     readonly id: string;
     readonly node: SceneNode;
