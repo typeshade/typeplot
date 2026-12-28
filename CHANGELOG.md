@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Move to TypeShade `27e58fa4`. TypeShade removed `createRuntime()`, `Runtime` and
+  `createDevice({ runtime })`, so each plot and figure now opens one `Device`. TypePlot's own
+  API does not change.
+- `typeplot/compiler` and `typeplot/vite` now need `typescript` 7.1.2, which TypePlot installs
+  as a dependency. The new TypeShade compiler starts a native binary from that package and
+  cannot be bundled with it. Compiling plots needs a platform that TypeScript 7 ships a binary
+  for. Browser entries are unaffected.
+- Write shader entry inputs and outputs as `builtin<…>` and `location<…>` types in place of the
+  decorators that TypeShade now deprecates. The emitted shaders are unchanged.
+
 ## v0.2.1
 
 - Allocate procedural curve searches from the projected image footprint, with a separate

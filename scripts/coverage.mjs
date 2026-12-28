@@ -26,6 +26,7 @@ await build({
   format: "esm",
   target: "node22",
   packages: "bundle",
+  external: ["typescript", "typescript/*"],
   plugins: [sourcePlugin],
   logLevel: "warning",
   banner: {

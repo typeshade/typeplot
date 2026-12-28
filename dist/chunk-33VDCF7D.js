@@ -1,0 +1,1 @@
+function o(r,e){return`geometry.baseVertex ${r} gives the index ${e} a value below 0.`}function n(r){for(let e of r.colorAttachments)if(e.clearValue.length!==4)throw new TypeError(`beginRenderPass: clearValue has ${e.clearValue.length} numbers; a colour has 4.`)}export{o as a,n as b};

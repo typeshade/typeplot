@@ -394,7 +394,7 @@ These entry points let a host reuse an existing device and frame lifecycle.
 
 Newly compiled plots expose `plot.scene.root`, `plot.scene.axes` and `plot.scene.content`.
 The primary callback, additional mathematical objects and coordinate frame render on one canvas,
-with one TypeShade Runtime. The content branch transforms a curve or height field while the
+with one TypeShade Device. The content branch transforms a curve or height field while the
 axes branch transforms the lattice, ticks and labels independently. The root transforms both.
 Matrices apply in 3D; the 2D mode remains the original mathematical field view. Visibility and
 inherited opacity apply in either mode. Older manifests remain renderable and need recompilation
@@ -455,7 +455,7 @@ The helix example prepares its global phase once in TypeShade f64 and renders it
 ## Multiple mathematical objects
 
 Programs compiled with the current compiler support additional callbacks through `plot.scene.add()`.
-The plot must be in 3D. Objects share its Runtime, camera, glyph atlas and render scheduler.
+The plot must be in 3D. Objects share its Device, camera, glyph atlas and render scheduler.
 Pass known objects as `createPlot(canvas, program, { objects: [{ program: curveProgram, id: "curve" }] })`
 to prepare the full scene before its first frame. `scene.add()` remains available for later insertion.
 The standalone primary pipeline is prepared lazily if all additional objects are removed.
@@ -528,7 +528,8 @@ npm run examples
 
 Serve the repository over HTTP and open `/examples/`. Append `?backend=webgl2` to force the
 fallback. The browser entry contains the runtime; the separate Node compiler entry contains
-TypeShade and TypeScript. The build rejects a compiler dependency in the browser entry.
+TypeShade and loads TypeScript 7.1.2, an installed dependency that runs a native compiler
+binary for the build machine's platform. The build rejects a compiler dependency in the browser entry.
 
 TypePlot is derived from the graph module developed for typeshade.dev. See LICENSE and NOTICE.
 

@@ -37,7 +37,7 @@ export class CurveOrigin {
     let cache = transient ? undefined : this.cache;
     if (!cache) {
       cache = {
-        texture: this.owner.runtime.texture({
+        texture: this.owner.device.texture({
           size: [1, 1],
           format: "rgba32uint",
         }),

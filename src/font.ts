@@ -1,8 +1,8 @@
-import type { Runtime, Texture } from "typeshade/runtime";
+import type { Device, Texture } from "typeshade/runtime";
 import atlasUrl from "../assets/typeplot-font.png";
 import baseAtlasUrl from "../assets/typeplot-font-base.png";
 
-// Figures share compressed bytes, while each runtime owns its GPU texture.
+// Figures share compressed bytes, while each device owns its GPU texture.
 const resources = new Map<string, Promise<Blob>>();
 function resource(url: string): Promise<Blob> {
   let pending = resources.get(url);
@@ -24,7 +24,7 @@ export function prepareGlyphAtlas(full = false): Promise<Blob> {
 
 /** Upload the offline SDF resource; all glyph reconstruction runs in TypeShade. */
 export async function loadGlyphAtlas(
-  runtime: Runtime,
+  device: Device,
   full = false,
   target?: Texture,
   active: () => boolean = () => true,
@@ -43,18 +43,18 @@ export async function loadGlyphAtlas(
       throw new DOMException("The font upload was cancelled.", "AbortError");
     texture =
       target ??
-      runtime.texture({
+      device.texture({
         size: [image.width, image.height],
         format: "rgba8unorm",
       });
-    if (runtime.tier === "webgpu")
-      (runtime.device as GPUDevice).queue.copyExternalImageToTexture(
+    if (device.tier === "webgpu")
+      (device.native as GPUDevice).queue.copyExternalImageToTexture(
         { source: image },
         { texture: texture.texture as GPUTexture },
         [image.width, image.height],
       );
     else {
-      const gl = runtime.device as WebGL2RenderingContext;
+      const gl = device.native as WebGL2RenderingContext;
       const bound = gl.getParameter(
         gl.TEXTURE_BINDING_2D,
       ) as WebGLTexture | null;

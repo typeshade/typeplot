@@ -34,11 +34,11 @@ import { encodePng } from "./png.js";
 import { PlotControlHost } from "./controls.js";
 import { OpacityFade } from "./fade.js";
 import {
-  createRuntime,
+  createDevice,
   type Buffer,
   type f32,
   type Pack,
-  type Runtime,
+  type Device,
   type Texture,
   type RenderPipeline,
 } from "typeshade/runtime";
@@ -536,7 +536,7 @@ export async function createPlot(
     );
   }
   if (original.role === null) canvas.setAttribute("role", "img");
-  let rt: Runtime | undefined;
+  let opened: Device | undefined;
   let session: RenderSession | undefined;
   let glyphs: Texture | undefined;
   let intervals: Texture | undefined;
@@ -614,7 +614,7 @@ export async function createPlot(
     canvas.removeEventListener("wheel", pauseAnimations);
     canvas.removeEventListener("keydown", pauseAnimations);
     controller?.destroy();
-    if (rt?.tier === "webgpu")
+    if (opened?.tier === "webgpu")
       (context as GPUCanvasContext | undefined)?.unconfigure();
     const releaseResources = async () => {
       await composition?.dispose();
@@ -635,7 +635,7 @@ export async function createPlot(
           console.error("[typeplot] Resource disposal failed", error),
         );
     else {
-      void releaseResources().finally(() => rt?.destroy());
+      void releaseResources().finally(() => opened?.dispose());
     }
     restoreCanvas();
   }
@@ -657,13 +657,16 @@ export async function createPlot(
       : undefined;
     if (backend !== "webgl2") {
       try {
-        rt = await createRuntime({ prefer: ["webgpu"], programs: [manifest] });
+        opened = await createDevice({
+          prefer: ["webgpu"],
+          programs: [manifest],
+        });
       } catch (error) {
         if (backend === "webgpu") throw error;
       }
     }
     let format = "rgba8unorm";
-    if (rt) {
+    if (opened) {
       const gpu = win.navigator.gpu;
       const target = canvas.getContext("webgpu");
       if (!target || !gpu)
@@ -671,7 +674,7 @@ export async function createPlot(
       context = target;
       format = gpu.getPreferredCanvasFormat();
       target.configure({
-        device: rt.device as GPUDevice,
+        device: opened.native as GPUDevice,
         format: format as GPUTextureFormat,
         alphaMode: "opaque",
       });
@@ -683,13 +686,13 @@ export async function createPlot(
       if (!gl)
         throw new Error("No WebGPU or WebGL2 rendering backend is available.");
       context = gl;
-      rt = await createRuntime({ device: gl, programs: [manifest] });
+      opened = await createDevice({ device: gl });
     }
-    const runtime = rt;
+    const device = opened;
     const target = context;
-    const owner = new RenderSession(runtime, win);
+    const owner = new RenderSession(device, win);
     session = owner;
-    const loaded = runtime.load(manifest);
+    const loaded = device.load(manifest);
     const hasCache =
       program.acceleration === "tiles-v1" ||
       program.acceleration === "surface-v1";
@@ -697,7 +700,7 @@ export async function createPlot(
       hasCache &&
       options.acceleration !== false &&
       (program.cacheFormat === "uint-v1" ||
-        runtime.tier === "webgpu" ||
+        device.tier === "webgpu" ||
         !!(target as WebGL2RenderingContext).getExtension(
           "EXT_color_buffer_float",
         ));
@@ -717,7 +720,7 @@ export async function createPlot(
     const glyphWork = glyphSource
       ? owner.run(() =>
           loadGlyphAtlas(
-            runtime,
+            device,
             false,
             undefined,
             () => !destroyed,
@@ -745,7 +748,6 @@ export async function createPlot(
     // settle before cleanup, including when a sibling pipeline fails.
     const prepared = await Promise.allSettled([
       glyphWork,
-      dataArrays.size ? owner.prepareData() : Promise.resolve(),
       initialObjects.length ? Promise.resolve(undefined) : preparePrimary(),
       curveCache
         ? owner.run(() =>
@@ -799,14 +801,13 @@ export async function createPlot(
       return value.value;
     }
     result(prepared[0]);
-    result(prepared[1]);
-    let pipeline = result(prepared[2]);
-    const intervalPipeline = result(prepared[3]);
-    const labelPipeline = result(prepared[4]);
-    const candidatePipeline = result(prepared[5]);
-    result(prepared[6]);
-    const seedPipeline = result(prepared[7]);
-    const groupPipeline = result(prepared[8]);
+    let pipeline = result(prepared[1]);
+    const intervalPipeline = result(prepared[2]);
+    const labelPipeline = result(prepared[3]);
+    const candidatePipeline = result(prepared[4]);
+    result(prepared[5]);
+    const seedPipeline = result(prepared[6]);
+    const groupPipeline = result(prepared[7]);
     for (const [name, values] of dataArrays) inputs[name] = owner.array(values);
     const preparePicking = (): Promise<RenderPipeline> => {
       if (pickPipeline) return Promise.resolve(pickPipeline);
@@ -830,18 +831,18 @@ export async function createPlot(
       return pickPreparation;
     };
     if (curveCache) {
-      intervals = runtime.texture({
+      intervals = device.texture({
         size: [cacheWidth, 6],
         format: cacheFormat,
       });
-      candidates = runtime.texture({ size: [1, 1], format: "rgba32uint" });
+      candidates = device.texture({ size: [1, 1], format: "rgba32uint" });
       if (adaptiveCurves)
-        seeds = runtime.texture({ size: [1024, 1], format: cacheFormat });
+        seeds = device.texture({ size: [1024, 1], format: cacheFormat });
       if (adaptiveCurves)
-        groups = runtime.texture({ size: [1, 1], format: "rgba32uint" });
+        groups = device.texture({ size: [1, 1], format: "rgba32uint" });
     }
     if (accelerated)
-      labels = runtime.texture({ size: [1, 38], format: cacheFormat });
+      labels = device.texture({ size: [1, 38], format: cacheFormat });
     let preparedKey = "";
     let preparedLabelsKey = "";
     let preparedSizing = false;
@@ -874,7 +875,7 @@ export async function createPlot(
           requestDraw,
           () => frames.current(),
           options.acceleration !== false &&
-            (runtime.tier === "webgpu" ||
+            (device.tier === "webgpu" ||
               !!(target as WebGL2RenderingContext).getExtension(
                 "EXT_color_buffer_float",
               )),
@@ -932,8 +933,8 @@ export async function createPlot(
       const width = Math.max(1, box.width * ratio);
       const height = Math.max(1, box.height * ratio);
       const limit =
-        runtime.tier === "webgpu"
-          ? (runtime.limits.maxTextureDimension2D ?? 8192)
+        device.tier === "webgpu"
+          ? (device.limits.maxTextureDimension2D ?? 8192)
           : ((target as WebGL2RenderingContext).getParameter(
               (target as WebGL2RenderingContext).MAX_RENDERBUFFER_SIZE,
             ) as number);
@@ -1151,7 +1152,7 @@ export async function createPlot(
       alive();
       lastUniforms = u;
       lastRatio = pixelRatio;
-      const frame = runtime.frame();
+      const frame = device.frame();
       const originPacket = originResources?.packet(u, false, inputGeneration);
       const originBindings = originPacket
         ? { parameterOrigin: originPacket.cache.texture }
@@ -1375,7 +1376,7 @@ export async function createPlot(
         pauseAnimations();
         controller!.reset();
       },
-      backend: runtime.tier,
+      backend: device.tier as "webgpu" | "webgl2",
       get projection() {
         return mode === "2d" ? "orthographic" : projection;
       },
@@ -1668,12 +1669,12 @@ export async function createPlot(
           ]);
           alive();
           const queryUniforms = lastUniforms;
-          const output = runtime.texture({
+          const output = device.texture({
             size: [2, 1],
             format: "rgba32uint",
           });
           try {
-            const frame = runtime.frame();
+            const frame = device.frame();
             frame.pass({ color: [output] }, (pass) =>
               pass.draw(
                 picking,
@@ -1769,8 +1770,8 @@ export async function createPlot(
           const width = Math.ceil(cssWidth * ratio),
             height = Math.ceil(cssHeight * ratio);
           const limit =
-            runtime.tier === "webgpu"
-              ? (runtime.limits.maxTextureDimension2D ?? 8192)
+            device.tier === "webgpu"
+              ? (device.limits.maxTextureDimension2D ?? 8192)
               : ((target as WebGL2RenderingContext).getParameter(
                   (target as WebGL2RenderingContext).MAX_RENDERBUFFER_SIZE,
                 ) as number);
@@ -1788,7 +1789,7 @@ export async function createPlot(
           if (!composition?.usesLayers && !pipeline)
             pipeline = await preparePrimary();
           const make = (w: number, h: number, format: string) => {
-            const texture = runtime.texture({ size: [w, h], format });
+            const texture = device.texture({ size: [w, h], format });
             textures.push(texture);
             return texture;
           };
@@ -1837,7 +1838,7 @@ export async function createPlot(
                 : {}),
             };
             const resources = { ...inputs };
-            const frame = runtime.frame();
+            const frame = device.frame();
             exportOrigin = originResources?.packet(u, true);
             const originBindings = exportOrigin
               ? { parameterOrigin: exportOrigin.cache.texture }

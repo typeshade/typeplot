@@ -104,7 +104,7 @@ export class SceneComposer {
     private readonly labelsCached: boolean,
   ) {
     this.programs.set(source, sourceProgram);
-    this.compositeProgram = owner.runtime.load(compositeManifest as Pack);
+    this.compositeProgram = owner.device.load(compositeManifest as Pack);
     this.primary = new SceneField(
       "primary",
       scene.content,
@@ -118,10 +118,10 @@ export class SceneComposer {
       true,
       accelerate,
     );
-    const gl = owner.runtime.device as WebGL2RenderingContext;
+    const gl = owner.device.native as WebGL2RenderingContext;
     this.maxDimension =
-      owner.runtime.tier === "webgpu"
-        ? (owner.runtime.limits.maxTextureDimension2D ?? 8192)
+      owner.device.tier === "webgpu"
+        ? (owner.device.limits.maxTextureDimension2D ?? 8192)
         : Math.min(
             gl.getParameter(gl.MAX_TEXTURE_SIZE),
             gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
@@ -191,7 +191,7 @@ export class SceneComposer {
       throw new RangeError("The scene is full.");
     let loaded = this.programs.get(program);
     if (!loaded) {
-      loaded = this.owner.runtime.load(program.manifest as Pack);
+      loaded = this.owner.device.load(program.manifest as Pack);
       this.programs.set(program, loaded);
     }
     const field = new SceneField(
@@ -291,7 +291,7 @@ export class SceneComposer {
     ) {
       if (result) this.retire(result);
       const texture = (w: number, h: number, format: string) =>
-        this.owner.runtime.texture({ size: [w, h], format });
+        this.owner.device.texture({ size: [w, h], format });
       result = {
         color: texture(width * grid.columns, height * grid.rows, "rgba8unorm"),
         depth: texture(width * grid.columns, height * grid.rows, "rgba8unorm"),
@@ -488,12 +488,12 @@ export class SceneComposer {
       uniforms = { ...bundle.uniforms },
       css = uniforms.css as number[];
     bundle.readers++;
-    const output = this.owner.runtime.texture({
+    const output = this.owner.device.texture({
       size: [1, 1],
       format: "rgba32uint",
     });
     try {
-      const frame = this.owner.runtime.frame();
+      const frame = this.owner.device.frame();
       frame.pass({ color: [output] }, (pass) =>
         pass.draw(
           pipeline,

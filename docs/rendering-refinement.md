@@ -7,12 +7,11 @@ The pinned TypeShade source in `node_modules/typeshade` is the authority for the
 `src/runtime/device.ts` defines the resource owner; `src/fuse.ts` and
 `examples/hosts/loop-fuse/host.ts` describe and demonstrate fusion.
 
-- `Runtime` loads compiled programs, creates cached pipelines, binds named resources and
-  renders/dispatches through frames. TypePlot should use this surface rather than implement
+- `Device` loads compiled programs, creates cached pipelines, binds named resources and
+  renders/dispatches through frames. It also owns resident arrays, pooling, textures, kernel
+  plans, completion and disposal. TypePlot should use this surface rather than implement
   another GPU backend. The browser entry must remain compiler-free.
-- `Device` owns resident arrays, pooling, textures, kernel plans, completion and disposal.
-  `createDevice({ runtime })` shares a WebGPU runtime's native device. This overload rejects
-  WebGL2; that renderer uses runtime-bound Residents instead of another context's resources.
+- A host opens it with `createDevice()`, on WebGPU or on a WebGL2 context it already has.
 - `device.fuse()` records synchronous kernel calls. Compatible same-index loops become one
   WebGPU dispatch; scratch intermediates may become locals. Build kernel modules with
   `typeshade({ fuse: true })`, and inspect `FuseReport` rather than assume fusion occurred.

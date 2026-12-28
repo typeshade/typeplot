@@ -1,6 +1,6 @@
 # Multiple mathematical objects in a plot scene
 
-The scene retains one canvas, TypeShade Runtime, camera, input controller and glyph atlas.
+The scene retains one canvas, TypeShade Device, camera, input controller and glyph atlas.
 The original callback remains `scene.content`; `scene.add(program, options)` prepares another
 compiled callback and returns a transformable object. Objects expose stable IDs, parameters,
 resident input replacement, visibility, opacity and local transitions. Groups use the existing

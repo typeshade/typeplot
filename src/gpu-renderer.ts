@@ -7,10 +7,10 @@ import type {
   FieldSnapshot as RenderField,
 } from "./render/snapshot.js";
 import {
-  createRuntime,
+  createDevice,
   type Buffer,
   type f32,
-  type Runtime,
+  type Device,
   type Pack,
   type Texture,
   type RenderPipeline,
@@ -90,7 +90,7 @@ interface SampleResource {
   parameter: SeriesOptions["parameter"];
 }
 
-/** One runtime and glyph texture per figure; all visible geometry and text comes from TypeShade. */
+/** One device and glyph texture per figure; all visible geometry and text comes from TypeShade. */
 export class GpuRenderer {
   private axes!: RenderPipeline;
   private series!: RenderPipeline;
@@ -104,7 +104,7 @@ export class GpuRenderer {
   private glyphs!: Texture;
   private fullGlyphs = false;
   private glyphUpgrade?: Promise<void>;
-  private program!: ReturnType<Runtime["load"]>;
+  private program!: ReturnType<Device["load"]>;
   private samples = new Map<object, SampleResource>();
   private fields = new Map<
     object,
@@ -118,17 +118,15 @@ export class GpuRenderer {
   private readonly session: RenderSession;
   private constructor(
     private readonly canvas: HTMLCanvasElement,
-    private readonly runtime: Runtime,
+    private readonly device: Device,
     private target: GPUCanvasContext | WebGL2RenderingContext | undefined,
     private readonly format: string,
   ) {
-    this.session = new RenderSession(
-      runtime,
-      canvas.ownerDocument.defaultView!,
-    );
+    this.session = new RenderSession(device, canvas.ownerDocument.defaultView!);
   }
   get backend(): Backend {
-    return this.runtime.tier;
+    // Both openings in create() name a GPU tier.
+    return this.device.tier as Backend;
   }
   static async create(
     canvas: HTMLCanvasElement,
@@ -140,20 +138,20 @@ export class GpuRenderer {
     const program = manifest as Pack;
     const glyphSource = prepareGlyphAtlas();
     if (backend !== "webgl2") {
-      let runtime: Runtime | undefined, renderer: GpuRenderer | undefined;
+      let device: Device | undefined, renderer: GpuRenderer | undefined;
       try {
-        runtime = await createRuntime({
+        device = await createDevice({
           prefer: ["webgpu"],
           programs: [program],
         });
         const format = win.navigator.gpu.getPreferredCanvasFormat();
-        renderer = new GpuRenderer(canvas, runtime, undefined, format);
+        renderer = new GpuRenderer(canvas, device, undefined, format);
         // Validate pipelines and resources before committing this canvas to a backend.
         await renderer.initialize(glyphSource);
         const context = canvas.getContext("webgpu");
         if (!context) throw new Error("This canvas has no WebGPU context.");
         context.configure({
-          device: runtime.device as GPUDevice,
+          device: device.native as GPUDevice,
           format,
           alphaMode: "premultiplied",
         });
@@ -161,7 +159,7 @@ export class GpuRenderer {
         return renderer;
       } catch (error) {
         if (renderer) renderer.destroy();
-        else runtime?.destroy();
+        else await device?.dispose();
         if (backend === "webgpu") throw error;
       }
     }
@@ -171,11 +169,8 @@ export class GpuRenderer {
     });
     if (!context)
       throw new Error("TypePlot requires WebGPU or WebGL2 in this browser.");
-    const runtime = await createRuntime({
-      device: context,
-      programs: [program],
-    });
-    const renderer = new GpuRenderer(canvas, runtime, context, "rgba8unorm");
+    const device = await createDevice({ device: context });
+    const renderer = new GpuRenderer(canvas, device, context, "rgba8unorm");
     try {
       await renderer.initialize(glyphSource);
       return renderer;
@@ -185,10 +180,10 @@ export class GpuRenderer {
     }
   }
   private async initialize(glyphSource: Promise<Blob>): Promise<void> {
-    this.program = this.runtime.load(manifest as Pack);
+    this.program = this.device.load(manifest as Pack);
     const glyphs = this.session.run(() =>
       loadGlyphAtlas(
-        this.runtime,
+        this.device,
         false,
         undefined,
         () => !this.destroyed,
@@ -213,7 +208,6 @@ export class GpuRenderer {
         this.text = value;
       }),
       glyphs,
-      this.session.prepareData(),
     ]);
     const failed = results.find((result) => result.status === "rejected");
     if (failed?.status === "rejected") throw failed.reason;
@@ -296,12 +290,7 @@ export class GpuRenderer {
     if (!this.glyphUpgrade) {
       this.glyphUpgrade = this.session
         .run(() =>
-          loadGlyphAtlas(
-            this.runtime,
-            true,
-            this.glyphs,
-            () => !this.destroyed,
-          ),
+          loadGlyphAtlas(this.device, true, this.glyphs, () => !this.destroyed),
         )
         .then(() => {
           this.fullGlyphs = true;
@@ -627,7 +616,7 @@ export class GpuRenderer {
       position[1] > height
     )
       return null;
-    const output = this.runtime.texture({ size: [1, 1], format: "rgba32uint" });
+    const output = this.device.texture({ size: [1, 1], format: "rgba32uint" });
     try {
       const u = this.uniform(
         axes,
@@ -636,7 +625,7 @@ export class GpuRenderer {
         color(scene.background ?? "#fff", this.canvas.ownerDocument),
         [0, 0, 0, 0],
       );
-      const frame = this.runtime.frame();
+      const frame = this.device.frame();
       frame.pass(
         { color: [{ target: output, clear: [0, 0, 0, 0] }] },
         (pass) => {
@@ -912,7 +901,7 @@ export class GpuRenderer {
       height = Math.max(1, Math.round(scene.height * ratio));
     if (this.canvas.width !== width) this.canvas.width = width;
     if (this.canvas.height !== height) this.canvas.height = height;
-    const frame = this.runtime.frame();
+    const frame = this.device.frame();
     this.prune(scene);
     frame.pass(
       {
@@ -942,12 +931,12 @@ export class GpuRenderer {
     if (this.destroyed) throw new Error("This renderer has been destroyed.");
     const width = Math.ceil(scene.width * ratio),
       height = Math.ceil(scene.height * ratio);
-    const target = this.runtime.texture({
+    const target = this.device.texture({
       size: [width, height],
       format: this.format,
     });
     try {
-      const frame = this.runtime.frame();
+      const frame = this.device.frame();
       this.prune(scene);
       frame.pass(
         {

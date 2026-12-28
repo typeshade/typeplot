@@ -1554,8 +1554,8 @@ export function pickTrajectory(trajectory: SpaceCurve, position: vec4, u: PlotUn
 
 /** Straight color and exact f32 camera distance for one mathematical object. */
 export class SceneLayer {
-  @location(0) color: vec4;
-  @location(1) depth: vec4;
+  color: location<0, vec4>;
+  depth: location<1, vec4>;
 }
 class SceneMaterial { ink: vec4; bias: f32; }
 declare const sceneMaterial: uniform<SceneMaterial>;

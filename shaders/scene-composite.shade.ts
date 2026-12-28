@@ -12,9 +12,9 @@ declare const layerDepth: texture_2d<f32>;
 declare const backdrop: texture_2d<f32>;
 class Query { pixel: vec2; radius: f32; }
 declare const query: uniform<Query>;
-class Vertex { @builtin("position") position: vec4; @location(0) uv: vec2; }
+class Vertex { position: builtin<"position">; uv: location<0, vec2>; }
 @vertex
-export function fullscreen(@builtin("vertex_index") i: u32): Vertex {
+export function fullscreen(i: builtin<"vertex_index">): Vertex {
   const x = i == 1 ? 3. : -1., y = i == 2 ? 3. : -1.;
   return {position: vec4(x, y, 0, 1), uv: vec2(x * 0.5 + 0.5, y * 0.5 + 0.5)};
 }
@@ -34,7 +34,7 @@ function physicalPixel(uv: vec2): vec2i {
 }
 /** Exact front-to-back compositing of the nearest hit of each mathematical field. */
 @fragment
-export function compose(@location(0) uv: vec2): vec4 {
+export function compose(uv: location<0, vec2>): vec4 {
   const pixel = physicalPixel(uv);
   let result = vec4(0), previous = -1e30;
   let previousIndex = i32(-1);

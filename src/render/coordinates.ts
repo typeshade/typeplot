@@ -37,7 +37,7 @@ export class CoordinatesRenderer {
     private readonly surface: boolean,
     private readonly limit: number,
   ) {
-    this.program = owner.runtime.load(this.pack);
+    this.program = owner.device.load(this.pack);
   }
   async initialize(): Promise<void> {
     const entries = [
@@ -110,7 +110,7 @@ export class CoordinatesRenderer {
     let cache = transient ? undefined : this.cache;
     if (!cache) {
       cache = {
-        texture: this.owner.runtime.texture({
+        texture: this.owner.device.texture({
           size: [columns, 38],
           format: "rgba32uint",
         }),

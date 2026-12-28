@@ -7,7 +7,7 @@ import type {
   Pack,
   RenderPass,
   RenderPipeline,
-  Runtime,
+  Device,
   Texture,
 } from "typeshade/runtime";
 import type {
@@ -29,7 +29,7 @@ import { WorkScope } from "./lifetime.js";
 import { RenderSession } from "./session.js";
 
 export type UniformValues = Readonly<Record<string, unknown>>;
-export type LoadedProgram = ReturnType<Runtime["load"]>;
+export type LoadedProgram = ReturnType<Device["load"]>;
 export interface CurveCache {
   intervals: Texture;
   seeds?: Texture;
@@ -131,7 +131,7 @@ function style(
   finite(result.depthBias, "depthBias");
   return result;
 }
-/** Per-callback resources. The shared TypeShade Runtime owns pipelines and submissions. */
+/** Per-callback resources. The shared TypeShade Device owns pipelines and submissions. */
 export class SceneField implements SceneObjectHandle {
   private readonly work = new WorkScope();
   private readonly manifest: Pack;
@@ -246,8 +246,8 @@ export class SceneField implements SceneObjectHandle {
       program.kind !== "surface" &&
       accelerate &&
       (program.cacheFormat === "uint-v1" ||
-        owner.runtime.tier === "webgpu" ||
-        !!(owner.runtime.device as WebGL2RenderingContext).getExtension(
+        owner.device.tier === "webgpu" ||
+        !!(owner.device.native as WebGL2RenderingContext).getExtension(
           "EXT_color_buffer_float",
         ));
     this.initial = {
@@ -354,14 +354,9 @@ export class SceneField implements SceneObjectHandle {
             }),
         );
       }
-      if (this.data.size)
-        jobs.push(
-          this.owner.prepareData().then(() => {
-            for (const [name, values] of this.data)
-              this.inputs[name] = this.owner.array(values);
-            this.data.clear();
-          }),
-        );
+      for (const [name, values] of this.data)
+        this.inputs[name] = this.owner.array(values);
+      this.data.clear();
       const results = await Promise.allSettled(jobs),
         failed = results.find((r) => r.status === "rejected");
       if (failed?.status === "rejected") throw failed.reason;
@@ -369,22 +364,22 @@ export class SceneField implements SceneObjectHandle {
   }
   private createCache(): CurveCache {
     return {
-      intervals: this.owner.runtime.texture({
+      intervals: this.owner.device.texture({
         size: [this.program.curveSearch === "adaptive-v1" ? 2048 : 1024, 6],
         format:
           this.program.cacheFormat === "uint-v1" ? "rgba32uint" : "rgba32float",
       }),
-      candidates: this.owner.runtime.texture({
+      candidates: this.owner.device.texture({
         size: [1, 1],
         format: "rgba32uint",
       }),
       ...(this.program.curveSearch === "adaptive-v1"
         ? {
-            groups: this.owner.runtime.texture({
+            groups: this.owner.device.texture({
               size: [1, 1],
               format: "rgba32uint",
             }),
-            seeds: this.owner.runtime.texture({
+            seeds: this.owner.device.texture({
               size: [1024, 1],
               format:
                 this.program.cacheFormat === "uint-v1"
@@ -426,10 +421,10 @@ export class SceneField implements SceneObjectHandle {
     const resolution = camera.resolution as number[],
       lens = camera.cameraLens as number[];
     const limit =
-      this.owner.runtime.tier === "webgpu"
-        ? (this.owner.runtime.limits.maxTextureDimension2D ?? 8192)
-        : ((this.owner.runtime.device as WebGL2RenderingContext).getParameter(
-            (this.owner.runtime.device as WebGL2RenderingContext)
+      this.owner.device.tier === "webgpu"
+        ? (this.owner.device.limits.maxTextureDimension2D ?? 8192)
+        : ((this.owner.device.native as WebGL2RenderingContext).getParameter(
+            (this.owner.device.native as WebGL2RenderingContext)
               .MAX_TEXTURE_SIZE,
           ) as number);
     const groupCount = this.program.curveSearch === "adaptive-v1" ? 16 : 8;
@@ -664,12 +659,12 @@ export class SceneField implements SceneObjectHandle {
       );
       const pipeline = await this.queryPipeline;
       this.alive();
-      const output = this.owner.runtime.texture({
+      const output = this.owner.device.texture({
         size: [2, 1],
         format: "rgba32uint",
       });
       try {
-        const frame = this.owner.runtime.frame();
+        const frame = this.owner.device.frame();
         frame.pass({ color: [output] }, (pass) =>
           this.draw(pass, pipeline, {
             ...packet.bindings,

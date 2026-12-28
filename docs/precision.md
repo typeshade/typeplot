@@ -18,9 +18,9 @@ uses the existing SDF glyph atlas. Cached numeric labels retain their fractional
 Derivative AA operates on the high/low coordinate difference, rather than a folded phase.
 Grid levels fade before projected line spacing becomes a dense carpet.
 
-The extended coordinate program is a separate, lazy Runtime program. The normal 3D path
+The extended coordinate program is a separate, lazy Device program. The normal 3D path
 keeps its f32 shaders; a world-origin-to-visible-span precision budget selects the extended
-path when needed. It uses the same Runtime, font texture, frame submission and compositor.
+path when needed. It uses the same Device, font texture, frame submission and compositor.
 Its integer label cache also works without floating-point color attachments. PNG export
 uses an independent cache at export density. No CPU-generated grid or curve mesh is created.
 
@@ -41,7 +41,7 @@ The source callback receives `(localParameter: f32, preparedOrigin: vec4, ...par
 The named preparation function receives `(origin: f64, ...parameters)` and returns `vec4`.
 It runs into one integer texel when the origin or callback parameters change. Curve interval
 search, fragment SDF and picking reuse that texel. Both the preparation and drawing are named
-TypeShade shaders executed by Runtime. No host trigonometry supplies curve samples.
+TypeShade shaders executed by the Device. No host trigonometry supplies curve samples.
 
 For the helix, preparation computes `f32(cos(origin))` and `f32(sin(origin))` after TypeShade's
 extended argument reduction. The local callback uses angle addition with its small f32
