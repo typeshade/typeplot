@@ -89,7 +89,7 @@ export declare class SceneGroup extends SceneNode {
     add(...children: readonly SceneNode[]): this;
     remove(...children: readonly SceneNode[]): this;
 }
-/** A compiled callback instance sharing the plot's runtime and camera. */
+/** A compiled callback instance sharing the plot's device and camera. */
 export declare class SceneObject extends SceneNode {
     readonly id: string;
     readonly kind: PlotKind;

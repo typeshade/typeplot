@@ -231,12 +231,12 @@ function cachedSpatialBackground(uv: vec2, u: CoordinateUniforms): SpatialDecor 
   return { color: mix(vec3(0.965, 0.973, 0.985), color, u.sceneOpacity.x), labels: labels * u.sceneOpacity.x };
 }
 
-class VertexOutput { @builtin("position") position:vec4; @location(0) uv:vec2; }
-@vertex export function fullscreen(@builtin("vertex_index") i:u32):VertexOutput {
+class VertexOutput { position:builtin<"position">; uv:location<0, vec2>; }
+@vertex export function fullscreen(i:builtin<"vertex_index">):VertexOutput {
  const x=i==1?3.:-1.,y=i==2?3.:-1.;return{position:vec4(x,y,0,1),uv:vec2(x*.5+.5,y*.5+.5)};
 }
-@fragment export function buildSpatialLabels(@builtin("position") position:vec4):vec4u { return bitcast<vec4u>(prepareSpatialLabels(position,u)); }
-@fragment export function drawBackdrop(@location(0) uv:vec2):vec4 {return vec4(cachedSpatialBackground(uv,u).color,1);}
+@fragment export function buildSpatialLabels(position:builtin<"position">):vec4u { return bitcast<vec4u>(prepareSpatialLabels(position,u)); }
+@fragment export function drawBackdrop(uv:location<0, vec2>):vec4 {return vec4(cachedSpatialBackground(uv,u).color,1);}
 function labels(uv:vec2,surface:bool):vec4 {
  const decor=cachedSpatialBackground(uv,u);
  let black=labelColorWide(vec3(0),decor.labels),white=labelColorWide(vec3(1),decor.labels);
@@ -246,5 +246,5 @@ function labels(uv:vec2,surface:bool):vec4 {
 function labelColorWide(color:vec3,layers:vec3):vec3 {
  const plated=mix(color,vec3(.995),layers.z*.94);return mix(mix(plated,vec3(.965,.973,.985),layers.y),vec3(.25,.29,.35),layers.x);
 }
-@fragment export function drawLabels(@location(0) uv:vec2):vec4{return labels(uv,false);}
-@fragment export function drawSurfaceLabels(@location(0) uv:vec2):vec4{return labels(uv,true);}
+@fragment export function drawLabels(uv:location<0, vec2>):vec4{return labels(uv,false);}
+@fragment export function drawSurfaceLabels(uv:location<0, vec2>):vec4{return labels(uv,true);}

@@ -38,8 +38,8 @@ declare const points: storage<array<f32>>;
 class TextUniforms { color: vec4; box: vec4; anchor: vec4; offset: vec2; target: vec2; arrow: vec4; }
 declare const text: uniform<TextUniforms>;
 
-class Surface { @builtin("position") position: vec4; @location(0) uv: vec2; }
-class Letter { @builtin("position") position: vec4; @location(0) local: vec2; @location(1) code: u32; @location(2) size: f32; }
+class Surface { position: builtin<"position">; uv: location<0, vec2>; }
+class Letter { position: builtin<"position">; local: location<0, vec2>; code: location<1, u32>; size: location<2, f32>; }
 
 function clipPosition(p: vec2): vec4 { return vec4(p.x / u.resolution.x * 2 - 1, 1 - p.y / u.resolution.y * 2, 0, 1); }
 function extent(): vec2 { return max(u.resolution - vec2(100, 104), vec2(1)); }
@@ -71,7 +71,7 @@ function dataTickLevels(lower: f32, span: f32, pixels: f32, logarithmic: f32, ho
   return tickLevels(raw);
 }
 
-@vertex export function surfaceVertex(@builtin("vertex_index") i: u32): Surface {
+@vertex export function surfaceVertex(i: builtin<"vertex_index">): Surface {
   const x = i == u32(1) ? 3 : -1;
   const y = i == u32(2) ? 3 : -1;
   return { position: vec4(x, y, 0, 1), uv: vec2(x * 0.5 + 0.5, y * 0.5 + 0.5) };
@@ -322,7 +322,7 @@ function seriesHit(p: vec2, search: f32): DataHit {
   return vec4u(query.series+u32(1),hit.index+u32(1),bitcast<u32>(hit.distance),u32(1));
 }
 
-@vertex export function textVertex(@location(0) origin: vec2, @location(1) info: vec3, @location(2) unit: vec2): Letter {
+@vertex export function textVertex(origin: location<0, vec2>, info: location<1, vec3>, unit: location<2, vec2>): Letter {
   const size = info.y;
   const local = unit * vec2(20, 24) * (size / 16);
   const p = textPoint(origin + (info.z > 0 ? vec2(local.y, -local.x) : local));

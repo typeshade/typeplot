@@ -1,4 +1,4 @@
-/** Keep at most one display frame in flight on WebGL2. Runtime's WebGPU submit
+/** Keep at most one display frame in flight on WebGL2. A Device's WebGPU submit
  * already waits for device completion; its WebGL submit records commands only. */
 export declare class GpuCompletion {
     private readonly win;

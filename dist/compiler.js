@@ -1798,8 +1798,8 @@ export function pickTrajectory(trajectory: SpaceCurve, position: vec4, u: PlotUn
 
 /** Straight color and exact f32 camera distance for one mathematical object. */
 export class SceneLayer {
-  @location(0) color: vec4;
-  @location(1) depth: vec4;
+  color: location<0, vec4>;
+  depth: location<1, vec4>;
 }
 class SceneMaterial { ink: vec4; bias: f32; }
 declare const sceneMaterial: uniform<SceneMaterial>;
@@ -2098,50 +2098,50 @@ function trajectory(t:f32):vec3{return callback(t,bitcast<vec4>(textureLoad(para
   const flat = plot2D(sample, uv, u, ${f});
   if (u.plotBlend <= 0.) { return flat; }
   return mix(flat, plotScalar3D(sample, trajectory, uv, u, ${f}), clamp(u.plotBlend, 0., 1.));`:r==="surface"?"return plotSurface(heightField, uv, u, true);":"return plot3DAccelerated(trajectory, uv, u);",m=r==="parametric"?`
-@fragment export function drawReference(@location(0) uv: vec2): vec4 {
+@fragment export function drawReference(uv: location<0, vec2>): vec4 {
   return plot3D(trajectory, uv, u, ${f});
 }
-@fragment export function buildCurveIntervals(@builtin("position") position: vec4): vec4u {
+@fragment export function buildCurveIntervals(position: builtin<"position">): vec4u {
   return bitcast<vec4u>(prepareCurveIntervals(trajectory, position, u, ${f}));
 }
-@fragment export function buildCurveSeeds(@builtin("position") position: vec4): vec4u { return bitcast<vec4u>(prepareCurveSeeds(trajectory, position, u)); }
-@fragment export function buildCurveGroups(@builtin("position") position: vec4): vec4u { return prepareCurveGroups(position, u); }
-@fragment export function pickAdaptive(@builtin("position") position: vec4): vec4u { return querySceneCurve(trajectory, position, u); }
-@fragment export function buildSpatialLabels(@builtin("position") position: vec4): vec4u {
+@fragment export function buildCurveSeeds(position: builtin<"position">): vec4u { return bitcast<vec4u>(prepareCurveSeeds(trajectory, position, u)); }
+@fragment export function buildCurveGroups(position: builtin<"position">): vec4u { return prepareCurveGroups(position, u); }
+@fragment export function pickAdaptive(position: builtin<"position">): vec4u { return querySceneCurve(trajectory, position, u); }
+@fragment export function buildSpatialLabels(position: builtin<"position">): vec4u {
   return bitcast<vec4u>(prepareSpatialLabels(position, axesUniforms(u)));
 }
-@fragment export function buildCurveCandidates(@builtin("position") position: vec4): vec4u {
+@fragment export function buildCurveCandidates(position: builtin<"position">): vec4u {
   return prepareCurveCandidates(position, u);
 }
 `:r==="surface"?`
-@fragment export function drawReference(@location(0) uv: vec2): vec4 {
+@fragment export function drawReference(uv: location<0, vec2>): vec4 {
   return plotSurface(heightField, uv, u, false);
 }
-@fragment export function buildSpatialLabels(@builtin("position") position: vec4): vec4u {
+@fragment export function buildSpatialLabels(position: builtin<"position">): vec4u {
   return bitcast<vec4u>(prepareSpatialLabels(position, axesUniforms(u)));
 }
 `:"",y=`
-@fragment export function drawLayer(@location(0) uv: vec2): SceneLayer {
+@fragment export function drawLayer(uv: location<0, vec2>): SceneLayer {
   ${r==="surface"?"return sceneSurface(heightField, uv, u);":"return sceneCurve(trajectory, uv, u);"}
 }
-@fragment export function drawLayerReference(@location(0) uv: vec2): SceneLayer {
+@fragment export function drawLayerReference(uv: location<0, vec2>): SceneLayer {
   ${r==="surface"?"return sceneSurface(heightField, uv, u);":`return sceneCurveReference(trajectory, uv, u, ${f});`}
 }
-@fragment export function drawBackdrop(@location(0) uv: vec2): vec4 { return ${r==="scalar"?"sceneBackdropReference":"sceneBackdrop"}(uv, u); }
-@fragment export function drawBackdropReference(@location(0) uv: vec2): vec4 { return sceneBackdropReference(uv, u); }
-@fragment export function drawLabels(@location(0) uv: vec2): vec4 { return ${r==="scalar"?"sceneLabelsReference":"sceneLabels"}(uv, u, ${r==="surface"}); }
-@fragment export function drawLabelsReference(@location(0) uv: vec2): vec4 { return sceneLabelsReference(uv, u, ${r==="surface"}); }
-@fragment export function queryLayer(@builtin("position") position: vec4): vec4u {
+@fragment export function drawBackdrop(uv: location<0, vec2>): vec4 { return ${r==="scalar"?"sceneBackdropReference":"sceneBackdrop"}(uv, u); }
+@fragment export function drawBackdropReference(uv: location<0, vec2>): vec4 { return sceneBackdropReference(uv, u); }
+@fragment export function drawLabels(uv: location<0, vec2>): vec4 { return ${r==="scalar"?"sceneLabelsReference":"sceneLabels"}(uv, u, ${r==="surface"}); }
+@fragment export function drawLabelsReference(uv: location<0, vec2>): vec4 { return sceneLabelsReference(uv, u, ${r==="surface"}); }
+@fragment export function queryLayer(position: builtin<"position">): vec4u {
   ${r==="surface"?"return pickSurface(heightField, position, u);":"return querySceneCurve(trajectory, position, u);"}
 }
-@fragment export function queryLayerReference(@builtin("position") position: vec4): vec4u {
+@fragment export function queryLayerReference(position: builtin<"position">): vec4u {
   ${r==="surface"?"return pickSurface(heightField, position, u);":`return querySceneCurveReference(trajectory, position, u, ${f});`}
 }
 ${r==="scalar"?`
-@fragment export function buildCurveIntervals(@builtin("position") position: vec4): vec4u { return bitcast<vec4u>(prepareCurveIntervals(trajectory, position, u, ${f})); }
-@fragment export function buildCurveSeeds(@builtin("position") position: vec4): vec4u { return bitcast<vec4u>(prepareCurveSeeds(trajectory, position, u)); }
-@fragment export function buildCurveGroups(@builtin("position") position: vec4): vec4u { return prepareCurveGroups(position, u); }
-@fragment export function buildCurveCandidates(@builtin("position") position: vec4): vec4u { return prepareCurveCandidates(position, u); }
+@fragment export function buildCurveIntervals(position: builtin<"position">): vec4u { return bitcast<vec4u>(prepareCurveIntervals(trajectory, position, u, ${f})); }
+@fragment export function buildCurveSeeds(position: builtin<"position">): vec4u { return bitcast<vec4u>(prepareCurveSeeds(trajectory, position, u)); }
+@fragment export function buildCurveGroups(position: builtin<"position">): vec4u { return prepareCurveGroups(position, u); }
+@fragment export function buildCurveCandidates(position: builtin<"position">): vec4u { return prepareCurveCandidates(position, u); }
 `:""}
 `,g=`"use typeshade";
 import { ${n} as callback${o?", "+o.prepare+" as prepareOrigin":""} } from ${JSON.stringify("./"+Ff.basename(a))};
@@ -2149,17 +2149,17 @@ import { PlotUniforms, SceneLayer, sceneCurve, sceneCurveReference, sceneSurface
 class Uniforms extends PlotUniforms { ${o?"parameterBase:f64;":""} ${u.map(S=>`${S}: f32;`).join(" ")} }
 declare const u: uniform<Uniforms>;
 ${c}
-class VertexOutput { @builtin("position") position: vec4; @location(0) uv: vec2; }
-@vertex export function fullscreen(@builtin("vertex_index") i: u32): VertexOutput {
+class VertexOutput { position: builtin<"position">; uv: location<0, vec2>; }
+@vertex export function fullscreen(i: builtin<"vertex_index">): VertexOutput {
   const x = i == 1 ? 3. : -1.; const y = i == 2 ? 3. : -1.;
   return { position: vec4(x, y, 0., 1.), uv: vec2(x * 0.5 + 0.5, y * 0.5 + 0.5) };
 }
-@fragment export function draw(@location(0) uv: vec2): vec4 {
+@fragment export function draw(uv: location<0, vec2>): vec4 {
   ${l}
 }
 ${m}
 ${y}
-@fragment export function pick(@builtin("position") position: vec4): vec4u {
+@fragment export function pick(position: builtin<"position">): vec4u {
   ${r==="surface"?"return pickSurface(heightField, position, u);":`return pickTrajectory(trajectory, position, u, ${r==="scalar"}, ${f});`}
 }
 `,x=new Map(Object.entries(t.files??{}).map(([S,b])=>[Ff.resolve(Ff.dirname(a),S),b]));return x.set(a,e),x.set(s,sht.replace('"./font.shade.ts"','"./__typeplot-font.shade.ts"').replace('"./palette.shade.ts"','"./__typeplot-palette.shade.ts"')),x.set(Ff.join(Ff.dirname(a),"__typeplot-font.shade.ts"),dht),x.set(Ff.join(Ff.dirname(a),"__typeplot-palette.shade.ts"),uht),{kind:r,parameters:i,...o?{parameterOrigin:o}:{},userFile:a,wrapperFile:d,wrapper:g,readDocument:S=>{let b=x.get(S)??t.readDocument?.(S);if(b!==void 0)return b;try{return pUn(S,"utf8")}catch{return}}}}var qxe=class extends Error{constructor(n){super(n.map(r=>`${r.fileName??"shader"}:${r.line}:${r.character}: ${r.message}`).join(`

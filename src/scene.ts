@@ -410,7 +410,7 @@ export class SceneGroup extends SceneNode {
   }
 }
 
-/** A compiled callback instance sharing the plot's runtime and camera. */
+/** A compiled callback instance sharing the plot's device and camera. */
 export class SceneObject extends SceneNode {
   /** @internal Use plot.scene.add(). */
   constructor(
